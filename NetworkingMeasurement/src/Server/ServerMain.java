@@ -24,17 +24,23 @@ public class ServerMain {
         try {
             ServerSocket serverSocket = new ServerSocket(port);
             System.out.println("Receiving connections on port " + port);
+            if(IsRtt) {
+                System.out.println("Running for RTT");
+            } else {
+                System.out.println("Running for throughput");
+            }
 
             for(;;) {
+                System.out.println("Key: " + MessageHandler.getKey());
 
-                if(IsRtt) {
-                    System.out.println("Key: " + MessageHandler.getKey());
+                Socket socket = serverSocket.accept();
+                System.out.println("Got connection on " + socket);
 
-                    Socket socket = serverSocket.accept();
-                    System.out.println("Got connection on " + socket);
+                ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
+                ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
 
-                    ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
-                    ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
+                //Thanks to Antonio Artigas for helping me realize this loop is required
+                for(;;) {
 
                     //Receive encoded longs
                     long[] receivedLongs = (long[]) in.readObject();
@@ -49,10 +55,18 @@ public class ServerMain {
                     MessageHandler.xorShift();
 
                     //Encode
-                    long[] longsToSendBack = MessageHandler.xorMessageList(decodedLongs);
+                    if(IsRtt) {
+                        long[] longsToSendBack = MessageHandler.xorMessageList(decodedLongs);
 
-                    //Send them back
-                    out.writeObject(longsToSendBack);
+                        //Send them back
+                        out.writeObject(longsToSendBack);
+                    } else {
+                        //Send acknowledgement back
+                        long ok = 200;
+
+                        out.writeObject(MessageHandler.xorMessage(ok));
+                    }
+
                     out.flush();
 
 

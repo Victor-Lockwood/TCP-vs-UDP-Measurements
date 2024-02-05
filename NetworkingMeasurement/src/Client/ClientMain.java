@@ -62,7 +62,11 @@ public class ClientMain {
         int NumberOfLongs = Size / Long.BYTES;
 
         if(IsRtt) {
+            System.out.println("Running for RTT");
             runRTT();
+        } else {
+            System.out.println("Running for throughput");
+            runThroughput();
         }
     }
 
@@ -87,45 +91,54 @@ public class ClientMain {
         try {
             for(int i = 0; i < Iterations; i++) {
                 System.out.println("Key: " + MessageHandler.getKey());
-
                 socket = new Socket(host, port);
                 out = new ObjectOutputStream(socket.getOutputStream());
                 in = new ObjectInputStream(socket.getInputStream());
 
                 //Generate our longs
                 long[] longsToSend = MessageHandler.generateLongs(NumberOfLongs);
-                //Encode them
-                long[] encodedLongsToSend = MessageHandler.xorMessageList(longsToSend);
 
                 //Start timer
                 long startTime = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime());
 
+                boolean allIsWell = true;
                 for(int j = 0; j < NumberOfMessages; j++) {
 
+
+                    //Encode them
+                    long[] encodedLongsToSend = MessageHandler.xorMessageList(longsToSend);
+
+                    //Send them out
+                    out.writeObject(encodedLongsToSend);
+                    out.flush();
+                    //Get echoed response
+                    long ack = (long) in.readObject();
+
+                    //Rotate key
+                    MessageHandler.xorShift();
+
+                    //Decode response
+                    //Don;t need to do this
+                    long decodedAck = MessageHandler.xorMessage(ack);
+
+
+                    //Validate
+                    allIsWell = decodedAck == 200;
+
+                    System.out.println("Message " + j + " of " + NumberOfMessages + " sent.");
+
+
                 }
-                //Send them out
-                out.writeObject(encodedLongsToSend);
 
-                //Get echoed response
-                long[] returnedLongs = (long[]) in.readObject();
-
-                //Rotate key
-                MessageHandler.xorShift();
-
-                //Decode response
-                long[] decodedLongs = MessageHandler.xorMessageList(returnedLongs);
-
-
-                //Validate
-                boolean allIsWell = MessageHandler.validate(decodedLongs);
-
-                //Stop timer
-                long elapsed = System.nanoTime() - startTime;
-
-                writer.write(i + "," + elapsed + "," + allIsWell + "\n");
-
-                out.flush();
                 socket.close();
+                //Stop timer
+                long elapsed = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime()) - startTime;
+
+                long numberOfBits = (long) (8 * Math.pow(10,6));
+                double bitsPerSecond = (double) numberOfBits / elapsed;
+                System.out.println("bits per second: " + bitsPerSecond + " allIsWell: " + allIsWell);
+
+                writer.write(i + "," + bitsPerSecond + "," + allIsWell + "\n");
 
                 System.out.println("----------------");
             }
