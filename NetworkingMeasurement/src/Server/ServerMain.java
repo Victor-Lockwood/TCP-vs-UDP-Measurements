@@ -13,40 +13,52 @@ import java.net.Socket;
 public class ServerMain {
     static final int port = 26900;
 
+    static boolean IsRtt = true;
+
     public static void main(String[] args) {
+
+        if(args.length > 0) {
+            IsRtt = Boolean.parseBoolean(args[0]);
+        }
 
         try {
             ServerSocket serverSocket = new ServerSocket(port);
             System.out.println("Receiving connections on port " + port);
 
             for(;;) {
-                Socket socket = serverSocket.accept();
-                System.out.println("Got connection on " + socket);
 
-                ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
-                ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
+                if(IsRtt) {
+                    System.out.println("Key: " + MessageHandler.getKey());
 
-                //Receive encoded longs
-                long[] receivedLongs = (long[]) in.readObject();
+                    Socket socket = serverSocket.accept();
+                    System.out.println("Got connection on " + socket);
 
-                //Decode received longs
-                long[] decodedLongs = MessageHandler.xorMessageList(receivedLongs);
+                    ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
+                    ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
 
-                //Validate
-                boolean allIsWell = MessageHandler.validate(decodedLongs);
+                    //Receive encoded longs
+                    long[] receivedLongs = (long[]) in.readObject();
 
-                //Rotate key
-                MessageHandler.xorShift();
+                    //Decode received longs
+                    long[] decodedLongs = MessageHandler.xorMessageList(receivedLongs);
 
-                //Encode
-                long[] longsToSendBack = MessageHandler.xorMessageList(decodedLongs);
+                    //Validate
+                    boolean allIsWell = MessageHandler.validate(decodedLongs);
 
-                //Send them back
-                out.writeObject(longsToSendBack);
-                out.flush();
+                    //Rotate key
+                    MessageHandler.xorShift();
+
+                    //Encode
+                    long[] longsToSendBack = MessageHandler.xorMessageList(decodedLongs);
+
+                    //Send them back
+                    out.writeObject(longsToSendBack);
+                    out.flush();
 
 
-                System.out.println("-------------------");
+                    System.out.println("-------------------");
+                }
+
             }
         } catch (IOException e) {
 
