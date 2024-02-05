@@ -40,15 +40,7 @@ public class ClientMain {
                 long[] decodedLongs = MessageHandler.xorMessageList(returnedLongs);
 
                 //Validate
-                boolean allIsWell = true;
-                for(int j = 0; j < longsToSend.length; j++) {
-                    if(decodedLongs[j] != longsToSend[j]) {
-                        allIsWell = false;
-                        System.out.println("Mismatch.");
-                    }
-                }
-
-                if(allIsWell) System.out.println("All is well.");
+                boolean allIsWell = MessageHandler.validate(decodedLongs);
 
                 out.flush();
                 socket.close();

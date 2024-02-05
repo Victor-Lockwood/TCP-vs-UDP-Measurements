@@ -33,16 +33,7 @@ public class ServerMain {
                 long[] decodedLongs = MessageHandler.xorMessageList(receivedLongs);
 
                 //Validate
-                long[] validationLongs = MessageHandler.generateLongs(receivedLongs.length);
-                boolean allIsWell = true;
-                for(int i = 0; i < validationLongs.length; i++) {
-                    if(validationLongs[i] != decodedLongs[i]) {
-                        allIsWell = false;
-                        System.out.println("Mismatch.");
-                    }
-                }
-
-                if(allIsWell) System.out.println("All is well.");
+                boolean allIsWell = MessageHandler.validate(decodedLongs);
 
                 //Rotate key
                 MessageHandler.xorShift();

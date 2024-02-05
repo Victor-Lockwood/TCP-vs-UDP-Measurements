@@ -46,6 +46,27 @@ public class MessageHandler {
         return message ^ Key;
     }
 
+    /**
+     * Validate decoded messages against generated test cases.
+     * @param decodedMessages Messages to test.
+     * @return
+     */
+    public static boolean validate(long[] decodedMessages) {
+        long[] testCases = generateLongs(decodedMessages.length);
+        boolean allIsWell = true;
+        for(int j = 0; j < testCases.length; j++) {
+            if(decodedMessages[j] != testCases[j]) {
+                allIsWell = false;
+                System.out.println("Mismatch.");
+                break;
+            }
+        }
+
+        if(allIsWell) System.out.println("All is well.");
+
+        return allIsWell;
+    }
+
 
     /**
      * Generate an array of longs of size numberOfEntries.  Sequence is squares.
