@@ -45,6 +45,9 @@ public class ClientMain {
      */
     public static void main(String[] args) throws IOException {
 
+        //TEST RUN FOR RTT: 30 1024
+        //TEST RUN FOR THROUGHPUT: 30 1024 false 1024
+
         if(args.length > 0) {
             Iterations = Integer.parseInt(args[0]);
             if(args.length > 1) {
@@ -84,16 +87,17 @@ public class ClientMain {
         String host = "127.0.0.1";
         int port = 26900;
 
-        Socket socket = null;
-        ObjectOutputStream out = null;
-        ObjectInputStream in = null;
+//        Socket socket = null;
+//        ObjectOutputStream out = null;
+//        ObjectInputStream in = null;
 
         try {
+            Socket socket = new Socket(host, port);
+            ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
+            ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
+
             for(int i = 0; i < Iterations; i++) {
                 System.out.println("Key: " + MessageHandler.getKey());
-                socket = new Socket(host, port);
-                out = new ObjectOutputStream(socket.getOutputStream());
-                in = new ObjectInputStream(socket.getInputStream());
 
                 //Generate our longs
                 long[] longsToSend = MessageHandler.generateLongs(NumberOfLongs);
@@ -115,7 +119,7 @@ public class ClientMain {
                     long ack = (long) in.readObject();
 
                     //Rotate key
-                    MessageHandler.xorShift();
+                    //MessageHandler.xorShift();
 
                     //Decode response
                     //Don;t need to do this
@@ -127,10 +131,8 @@ public class ClientMain {
 
                     System.out.println("Message " + j + " of " + NumberOfMessages + " sent.");
 
-
+                    out.flush();
                 }
-
-                socket.close();
                 //Stop timer
                 long elapsed = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime()) - startTime;
 
@@ -143,6 +145,7 @@ public class ClientMain {
                 System.out.println("----------------");
             }
 
+            socket.close();
             writer.close();
         } catch (UnknownHostException e) {
             System.err.println("Unknown host: " + host);
@@ -200,7 +203,7 @@ public class ClientMain {
                 long[] returnedLongs = (long[]) in.readObject();
 
                 //Rotate key
-                MessageHandler.xorShift();
+                //MessageHandler.xorShift();
 
                 //Decode response
                 long[] decodedLongs = MessageHandler.xorMessageList(returnedLongs);

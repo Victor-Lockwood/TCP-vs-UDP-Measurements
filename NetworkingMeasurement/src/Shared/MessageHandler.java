@@ -14,17 +14,25 @@ public class MessageHandler {
      */
     static long Key = 1337;
 
+    /**
+     * Counter for how many bytes we've processed with the current key so far.
+     */
+    static int EncodeCounter = 0;
+
+    /**
+     * Point at which to generate a new key.
+     */
+    static int EncodeThreshold = 64 / Long.BYTES;
+
     public static long getKey() { return Key; }
 
     /**
      * XOR shift the key to generate a new one.
-     * @return
      */
-    public static long xorShift() {
+    private static void xorShift() {
         Key ^=  Key << 13;
         Key ^= Key >>> 7;
         Key ^= Key << 17;
-        return Key;
     }
 
     public static long[] xorMessageList(long[] messages) {
@@ -43,7 +51,15 @@ public class MessageHandler {
      * @return The encoded/decoded message.
      */
     public static long xorMessage(long message) {
-        return message ^ Key;
+        message ^= Key;
+
+        EncodeCounter++;
+        if(EncodeCounter == EncodeThreshold) {
+            xorShift();
+            EncodeCounter = 0;
+        }
+
+        return message;
     }
 
     /**

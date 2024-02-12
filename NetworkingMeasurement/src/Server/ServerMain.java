@@ -15,8 +15,12 @@ public class ServerMain {
 
     static boolean IsRtt = true;
 
+    /**
+     * Server for TCP Echo.
+     * @param args IsRtt - (optional) Whether to run in RTT mode.  Default is true.  Use false to run in throughput mode.
+     */
     public static void main(String[] args) {
-
+        //RUN THROUGHPUT - use false
         if(args.length > 0) {
             IsRtt = Boolean.parseBoolean(args[0]);
         }
@@ -40,7 +44,7 @@ public class ServerMain {
                 ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
 
                 //Thanks to Antonio Artigas for helping me realize this loop is required
-                for(;;) {
+                do {
 
                     //Receive encoded longs
                     long[] receivedLongs = (long[]) in.readObject();
@@ -51,8 +55,6 @@ public class ServerMain {
                     //Validate
                     boolean allIsWell = MessageHandler.validate(decodedLongs);
 
-                    //Rotate key
-                    MessageHandler.xorShift();
 
                     //Encode
                     if(IsRtt) {
@@ -71,7 +73,7 @@ public class ServerMain {
 
 
                     System.out.println("-------------------");
-                }
+                } while(!IsRtt);
 
             }
         } catch (IOException e) {
