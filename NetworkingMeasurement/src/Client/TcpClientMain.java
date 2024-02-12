@@ -62,7 +62,7 @@ public class TcpClientMain {
         }
 
         //Determine how many longs we'll want to use
-        int NumberOfLongs = Size / Long.BYTES;
+        NumberOfLongs = Size / Long.BYTES;
 
         if(IsRtt) {
             System.out.println("Running for RTT");
@@ -182,8 +182,6 @@ public class TcpClientMain {
 
         try {
             for(int i = 0; i < Iterations; i++) {
-                System.out.println("Key: " + MessageHandler.getKey());
-
                 socket = new Socket(host, port);
                 out = new ObjectOutputStream(socket.getOutputStream());
                 in = new ObjectInputStream(socket.getInputStream());
