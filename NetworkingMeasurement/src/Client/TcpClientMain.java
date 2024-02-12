@@ -8,7 +8,7 @@ import java.net.UnknownHostException;
 import java.util.concurrent.TimeUnit;
 
 //Port range: 26900-26909
-public class ClientMain {
+public class TcpClientMain {
 
     /**
      * Number of times to run.

@@ -10,7 +10,7 @@ import java.io.ObjectOutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
 
-public class ServerMain {
+public class TcpServerMain {
     static final int port = 26900;
 
     static boolean IsRtt = true;
