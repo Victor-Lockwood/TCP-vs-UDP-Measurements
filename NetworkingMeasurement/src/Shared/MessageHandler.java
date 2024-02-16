@@ -71,6 +71,7 @@ public class MessageHandler {
         long[] testCases = generateLongs(decodedMessages.length);
         boolean allIsWell = true;
         for(int j = 0; j < testCases.length; j++) {
+            if(decodedMessages[0] == -1) break;
             if(decodedMessages[j] != testCases[j]) {
                 allIsWell = false;
                 System.out.println("Mismatch.");

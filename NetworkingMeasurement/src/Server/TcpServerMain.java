@@ -15,6 +15,8 @@ public class TcpServerMain {
 
     static boolean IsRtt = true;
 
+    static boolean IsDone = false;
+
     /**
      * Server for TCP Echo.
      * @param args IsRtt - (optional) Whether to run in RTT mode.  Default is true.  Use false to run in throughput mode.
@@ -34,7 +36,7 @@ public class TcpServerMain {
                 System.out.println("Running for throughput");
             }
 
-            for(;;) {
+            while(!IsDone){
                 System.out.println("Key: " + MessageHandler.getKey());
 
                 Socket socket = serverSocket.accept();
@@ -57,7 +59,10 @@ public class TcpServerMain {
 
 
                     //Encode
-                    if(IsRtt) {
+                    if(decodedLongs.length > 0 && decodedLongs[0] == -1) {
+                        IsDone = true;
+                        break;
+                    } else if(IsRtt) {
                         long[] longsToSendBack = MessageHandler.xorMessageList(decodedLongs);
 
                         //Send them back
@@ -71,11 +76,15 @@ public class TcpServerMain {
 
                     out.flush();
 
-
                     System.out.println("-------------------");
                 } while(!IsRtt);
 
+                if(IsDone) {
+                    out.flush();
+                    socket.close();
+                }
             }
+
         } catch (IOException e) {
 
             System.err.println("Couldn't get I/O for connection.");

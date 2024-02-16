@@ -35,6 +35,10 @@ public class TcpClientMain {
      */
     public static int NumberOfMessages = 1;
 
+    public static String host = "127.0.0.1";
+
+    public static int port = 26900;
+
     /**
      * ARGUMENTS
      * -    Iterations (int) -  Number of times to run
@@ -45,19 +49,23 @@ public class TcpClientMain {
      */
     public static void main(String[] args) throws IOException {
 
-        //TEST RUN FOR RTT: 30 1024
-        //TEST RUN FOR THROUGHPUT: 30 1024 false 1024
+        //TEST RUN FOR RTT: 127.0.0.1 30 1024
+        //TEST RUN FOR THROUGHPUT: 127.0.0.1 30 1024 false 1024
 
         if(args.length > 0) {
-            Iterations = Integer.parseInt(args[0]);
+            host = args[0];
+
             if(args.length > 1) {
-                Size = Integer.parseInt(args[1]);
+                Iterations = Integer.parseInt(args[1]);
             }
             if(args.length > 2) {
-                IsRtt = Boolean.parseBoolean(args[2]);
+                Size = Integer.parseInt(args[2]);
             }
             if(args.length > 3) {
-                NumberOfMessages = Integer.parseInt(args[3]);
+                IsRtt = Boolean.parseBoolean(args[3]);
+            }
+            if(args.length > 4) {
+                NumberOfMessages = Integer.parseInt(args[4]);
             }
         }
 
@@ -83,9 +91,6 @@ public class TcpClientMain {
         BufferedWriter writer = new BufferedWriter(new FileWriter(f));
 
         writer.write("iteration,throughput,allIsWell\n");
-
-        String host = "127.0.0.1";
-        int port = 26900;
 
 //        Socket socket = null;
 //        ObjectOutputStream out = null;
@@ -118,9 +123,6 @@ public class TcpClientMain {
                     //Get echoed response
                     long ack = (long) in.readObject();
 
-                    //Rotate key
-                    //MessageHandler.xorShift();
-
                     //Decode response
                     //Don;t need to do this
                     long decodedAck = MessageHandler.xorMessage(ack);
@@ -144,6 +146,11 @@ public class TcpClientMain {
 
                 System.out.println("----------------");
             }
+
+            out.flush();
+
+            out.writeObject(MessageHandler.xorMessageList(new long[] {-1}));
+            out.flush();
 
             socket.close();
             writer.close();
@@ -200,9 +207,6 @@ public class TcpClientMain {
                 //Get echoed response
                 long[] returnedLongs = (long[]) in.readObject();
 
-                //Rotate key
-                //MessageHandler.xorShift();
-
                 //Decode response
                 long[] decodedLongs = MessageHandler.xorMessageList(returnedLongs);
 
@@ -220,6 +224,14 @@ public class TcpClientMain {
 
                 System.out.println("----------------");
             }
+
+            socket = new Socket(host, port);
+            out = new ObjectOutputStream(socket.getOutputStream());
+            out.flush();
+
+            out.writeObject(MessageHandler.xorMessageList(new long[] {-1}));
+            out.flush();
+            socket.close();
 
             writer.close();
         } catch (UnknownHostException e) {
