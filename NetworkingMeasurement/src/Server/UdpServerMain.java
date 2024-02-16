@@ -16,7 +16,7 @@ public class UdpServerMain {
     static boolean IsRtt = true;
 
     /**
-     * Server for TCP Echo.
+     * Server for UDP Echo.
      * @param args IsRtt - (optional) Whether to run in RTT mode.  Default is true.  Use false to run in throughput mode.
      */
     public static void main(String[] args) {
