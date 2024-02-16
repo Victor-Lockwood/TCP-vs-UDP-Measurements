@@ -131,13 +131,13 @@ public class TcpClientMain {
                     //Validate
                     allIsWell = decodedAck == 200;
 
-                    System.out.println("Message " + j + " of " + NumberOfMessages + " sent.");
+                    //System.out.println("Message " + j + " of " + NumberOfMessages + " sent.");
 
                     out.flush();
                 }
                 //Stop timer
                 long elapsed = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime()) - startTime;
-
+                System.out.println("Iteration " + i + " complete");
                 long numberOfBits = (long) (8 * Math.pow(10,6));
                 double bitsPerSecond = (double) numberOfBits / elapsed;
                 System.out.println("bits per second: " + bitsPerSecond + " allIsWell: " + allIsWell);
@@ -180,9 +180,6 @@ public class TcpClientMain {
 
         writer.write("iteration,elapsed,allIsWell\n");
 
-        String host = "127.0.0.1";
-        int port = 26900;
-
         Socket socket = null;
         ObjectOutputStream out = null;
         ObjectInputStream in = null;
@@ -222,6 +219,7 @@ public class TcpClientMain {
                 out.flush();
                 socket.close();
 
+                System.out.println("Finished iteration " + i);
                 System.out.println("----------------");
             }
 

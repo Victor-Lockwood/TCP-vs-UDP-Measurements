@@ -37,10 +37,10 @@ public class TcpServerMain {
             }
 
             while(!IsDone){
-                System.out.println("Key: " + MessageHandler.getKey());
+                //System.out.println("Key: " + MessageHandler.getKey());
 
                 Socket socket = serverSocket.accept();
-                System.out.println("Got connection on " + socket);
+                //System.out.println("Got connection on " + socket);
 
                 ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
                 ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
@@ -76,7 +76,7 @@ public class TcpServerMain {
 
                     out.flush();
 
-                    System.out.println("-------------------");
+                    //System.out.println("-------------------");
                 } while(!IsRtt);
 
                 if(IsDone) {

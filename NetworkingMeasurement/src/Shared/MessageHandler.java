@@ -79,7 +79,7 @@ public class MessageHandler {
             }
         }
 
-        if(allIsWell) System.out.println("All is well.");
+        //if(allIsWell) System.out.println("All is well.");
 
         return allIsWell;
     }
