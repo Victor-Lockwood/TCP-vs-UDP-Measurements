@@ -5,6 +5,7 @@ import Shared.MessageHandler;
 import java.io.*;
 import java.net.Socket;
 import java.net.UnknownHostException;
+import java.nio.ByteBuffer;
 import java.util.concurrent.TimeUnit;
 
 //Port range: 26900-26909
@@ -93,7 +94,6 @@ public class TcpClientMain {
 
         writer.write("iteration,throughput,allIsWell\n");
 
-
         try {
             Socket socket = new Socket(host, port);
             ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
@@ -181,33 +181,35 @@ public class TcpClientMain {
 
         writer.write("iteration,elapsed,allIsWell\n");
 
-        Socket socket = null;
-        ObjectOutputStream out = null;
-        ObjectInputStream in = null;
+        Socket socket = new Socket(host, port);
+        DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+        DataInputStream in = new DataInputStream(socket.getInputStream());
 
         try {
             for(int i = 0; i < Iterations; i++) {
-                socket = new Socket(host, port);
-                out = new ObjectOutputStream(socket.getOutputStream());
-                in = new ObjectInputStream(socket.getInputStream());
+
+                out.flush();
 
                 //Generate our longs
                 long[] longsToSend = MessageHandler.generateLongs(NumberOfLongs);
-                //Encode them
-                long[] encodedLongsToSend = MessageHandler.xorMessageList(longsToSend);
+
+                //Encode then convert them to bytes for transmission
+                byte[] bytes = MessageHandler.packageLongsForTransmission(longsToSend, Size);
 
                 //Start timer
                 long startTime = System.nanoTime();
 
                 //Send them out
-                out.writeObject(encodedLongsToSend);
+                out.write(bytes);
+
 
                 //Get echoed response
-                long[] returnedLongs = (long[]) in.readObject();
+
+                //Receive encoded longs
+                long[] receivedLongs = MessageHandler.getLongsFromInputStream(Size, in);
 
                 //Decode response
-                long[] decodedLongs = MessageHandler.xorMessageList(returnedLongs);
-
+                long[] decodedLongs = MessageHandler.xorMessageList(receivedLongs);
 
                 //Validate
                 boolean allIsWell = MessageHandler.validate(decodedLongs);
@@ -218,20 +220,21 @@ public class TcpClientMain {
                 writer.write(i + "," + elapsed + "," + allIsWell + "\n");
 
                 out.flush();
-                socket.close();
 
                 System.out.println("Finished iteration " + i);
                 System.out.println("----------------");
             }
 
-            socket = new Socket(host, port);
-            out = new ObjectOutputStream(socket.getOutputStream());
+
+            //We give the full size so that the server can handle it properly on the other end.  Only the first
+            //value will be read since it's the shutdown signal.
+            byte[] bytes = MessageHandler.packageLongsForTransmission(new long[] {-1}, Size);
+
+            //Cave Johnson, we're done here.
+            out.write(bytes);
             out.flush();
 
-            out.writeObject(MessageHandler.xorMessageList(new long[] {-1}));
-            out.flush();
             socket.close();
-
             writer.close();
         } catch (UnknownHostException e) {
             System.err.println("Unknown host: " + host);
@@ -239,10 +242,6 @@ public class TcpClientMain {
             System.exit(1);
         } catch (IOException e) {
             System.err.println("Couldn't get I/O for connection.");
-            e.printStackTrace();
-            System.exit(1);
-        } catch (ClassNotFoundException e) {
-            System.err.println("Class not found.");
             e.printStackTrace();
             System.exit(1);
         }

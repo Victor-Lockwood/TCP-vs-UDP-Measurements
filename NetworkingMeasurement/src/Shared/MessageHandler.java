@@ -1,6 +1,9 @@
 package Shared;
 
 
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -98,5 +101,43 @@ public class MessageHandler {
         }
 
         return generatedNumbers;
+    }
+
+    /**
+     * Given a DataInputStream, extract the longs from it.
+     * @param Size Number of bytes,
+     * @param in The DataInputStream we're working with.
+     * @return The longs received from the DataInputStream.
+     * @throws IOException
+     */
+    public static long[] getLongsFromInputStream(int Size, DataInputStream in) throws IOException {
+        ByteBuffer buffer = ByteBuffer.allocate(Size);
+
+        //Receive encoded longs
+        byte[] bytes = new byte[Size];
+        in.readFully(bytes, 0, bytes.length);
+        buffer.put(bytes);
+        buffer.flip();
+
+        long[] receivedLongs = new long[Size / Long.BYTES];
+        for(int i = 0; i < receivedLongs.length; i++) receivedLongs[i] = buffer.getLong();
+
+        return receivedLongs;
+    }
+
+    /**
+     * Encode a list of longs then convert them to bytes for transmission.
+     * @param longsToEncode Longs to encode and send.
+     * @param Size Number of bytes we're working with.
+     * @return A byte array representation of the encoded longs.
+     */
+    public static byte[] packageLongsForTransmission(long[] longsToEncode, int Size) {
+        long[] longsToSendBack = MessageHandler.xorMessageList(longsToEncode);
+
+        ByteBuffer buffer = ByteBuffer.allocate(Size);
+        for(long msg: longsToSendBack) buffer.putLong(msg);
+        buffer.flip();
+
+        return buffer.array();
     }
 }

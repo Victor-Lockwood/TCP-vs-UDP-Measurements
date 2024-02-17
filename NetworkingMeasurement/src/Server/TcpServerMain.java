@@ -4,11 +4,10 @@ package Server;
 
 import Shared.MessageHandler;
 
-import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
+import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.ByteBuffer;
 
 public class TcpServerMain {
     static final int port = 26900;
@@ -17,14 +16,23 @@ public class TcpServerMain {
 
     static boolean IsDone = false;
 
+    public static int Size;
+
+    public static int NumberOfMessages;
+
     /**
      * Server for TCP Echo.
      * @param args IsRtt - (optional) Whether to run in RTT mode.  Default is true.  Use false to run in throughput mode.
      */
     public static void main(String[] args) {
+        //RUN RTT - true 1024
         //RUN THROUGHPUT - use false
         if(args.length > 0) {
             IsRtt = Boolean.parseBoolean(args[0]);
+        } if(args.length > 1) {
+            Size = Integer.parseInt(args[1]);
+        } if(args.length > 2) {
+            NumberOfMessages = Integer.parseInt(args[2]);
         }
 
         try {
@@ -42,14 +50,15 @@ public class TcpServerMain {
                 Socket socket = serverSocket.accept();
                 //System.out.println("Got connection on " + socket);
 
-                ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
-                ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
+                DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+                DataInputStream in = new DataInputStream(socket.getInputStream());
 
+                out.flush();
                 //Thanks to Antonio Artigas for helping me realize this loop is required
-                do {
+                while(true) {
 
-                    //Receive encoded longs
-                    long[] receivedLongs = (long[]) in.readObject();
+                    //Get the longs from our input stream.
+                    long[] receivedLongs = MessageHandler.getLongsFromInputStream(Size, in);
 
                     //Decode received longs
                     long[] decodedLongs = MessageHandler.xorMessageList(receivedLongs);
@@ -63,21 +72,22 @@ public class TcpServerMain {
                         IsDone = true;
                         break;
                     } else if(IsRtt) {
-                        long[] longsToSendBack = MessageHandler.xorMessageList(decodedLongs);
+                        //Encode the longs and convert them to bytes for transmission back
+                        byte[] response = MessageHandler.packageLongsForTransmission(decodedLongs, Size);
 
                         //Send them back
-                        out.writeObject(longsToSendBack);
+                        out.write(response);
                     } else {
                         //Send acknowledgement back
                         long ok = 200;
 
-                        out.writeObject(MessageHandler.xorMessage(ok));
+                        //out.writeObject(MessageHandler.xorMessage(ok));
                     }
 
                     out.flush();
 
                     //System.out.println("-------------------");
-                } while(!IsRtt);
+                } //while(!IsRtt);
 
                 if(IsDone) {
                     out.flush();
@@ -90,12 +100,6 @@ public class TcpServerMain {
             System.err.println("Couldn't get I/O for connection.");
             e.printStackTrace();
             System.exit(-1);
-
-        } catch (ClassNotFoundException e) {
-
-            System.err.println("Class not found.");
-            e.printStackTrace();
-            System.exit(1);
 
         }
     }
