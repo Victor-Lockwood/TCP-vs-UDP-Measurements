@@ -87,14 +87,12 @@ public class TcpClientMain {
      */
     public static void runThroughput() throws IOException {
         //Get our CSV with results ready
-        File f = new File("testResults-" + Size + "-" + NumberOfMessages +  "-Throughput-" + java.time.LocalDateTime.now() + ".csv");
+        String timestamp = String.valueOf(java.time.LocalDateTime.now()).replaceAll(":","");
+        File f = new File("testResults-" + Size + "-" + NumberOfMessages +  "-Throughput-" + timestamp + ".csv");
         BufferedWriter writer = new BufferedWriter(new FileWriter(f));
 
         writer.write("iteration,throughput,allIsWell\n");
 
-//        Socket socket = null;
-//        ObjectOutputStream out = null;
-//        ObjectInputStream in = null;
 
         try {
             Socket socket = new Socket(host, port);
@@ -176,7 +174,9 @@ public class TcpClientMain {
      */
     public static void runRTT() throws IOException {
         //Get our CSV with results ready
-        File f = new File("testResults-" + Size + "-RTT-" + java.time.LocalDateTime.now() + ".csv");
+        String timestamp = String.valueOf(java.time.LocalDateTime.now()).replaceAll(":","");
+
+        File f = new File("testResults-" + Size + "-RTT-" + timestamp + ".csv");
         BufferedWriter writer = new BufferedWriter(new FileWriter(f));
 
         writer.write("iteration,elapsed,allIsWell\n");
