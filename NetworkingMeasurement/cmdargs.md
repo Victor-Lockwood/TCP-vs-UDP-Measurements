@@ -5,6 +5,7 @@
 - `127.0.0.1 30 512`
 
 ## Server
+If running UDP, put the hostname as the last argument.  Default is localhost.
 - `true 8`
 - `true 64`
 - `true 512`
@@ -16,6 +17,7 @@
 - `127.0.0.1 30 1024 false 1024`
 
 ## Server
+If running UDP, put the hostname as the last argument.  Default is localhost.
 - `false 64`
 - `false 256`
 - `false 1024`

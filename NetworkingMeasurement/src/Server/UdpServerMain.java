@@ -21,6 +21,8 @@ public class UdpServerMain {
 
     public static int NumberOfMessages;
 
+    public static String Host = "localhost";
+
     /**
      * Server for UDP Echo.
      * @param args IsRtt - (optional) Whether to run in RTT mode.  Default is true.  Use false to run in throughput mode.
@@ -35,12 +37,14 @@ public class UdpServerMain {
             Size = Integer.parseInt(args[1]);
         } if(args.length > 2) {
             NumberOfMessages = Integer.parseInt(args[2]);
+        } if (args.length > 3) {
+            Host = args[3];
         }
 
         //Referred to here: https://www.tutorialspoint.com/java_nio/java_nio_datagram_channel.htm
         try {
             DatagramChannel server = DatagramChannel.open();
-            InetSocketAddress iAdd = new InetSocketAddress("localhost", port);
+            InetSocketAddress iAdd = new InetSocketAddress(Host, port);
             server.bind(iAdd);
             System.out.println("Server Started: " + iAdd);
             if(IsRtt) {
