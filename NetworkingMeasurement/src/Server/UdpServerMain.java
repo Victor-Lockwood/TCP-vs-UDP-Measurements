@@ -19,8 +19,6 @@ public class UdpServerMain {
 
     public static int Size;
 
-    public static int NumberOfMessages;
-
     public static String Host = "localhost";
 
     /**
@@ -36,9 +34,7 @@ public class UdpServerMain {
         } if(args.length > 1) {
             Size = Integer.parseInt(args[1]);
         } if(args.length > 2) {
-            NumberOfMessages = Integer.parseInt(args[2]);
-        } if (args.length > 3) {
-            Host = args[3];
+            Host = args[2];
         }
 
         //Referred to here: https://www.tutorialspoint.com/java_nio/java_nio_datagram_channel.htm
