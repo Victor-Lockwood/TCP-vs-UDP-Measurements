@@ -140,4 +140,20 @@ public class MessageHandler {
 
         return buffer.array();
     }
+
+    /**
+     * For use with the UDP code.  Extract the bytes from the buffer, turn them into longs then decode them.
+     * @param Size Size of data we're dealing with.
+     * @param buffer ByteBuffer containing the data.
+     * @return The decoded array of longs.
+     */
+    public static long[] getAndDecodeLongsFromBuffer(int Size, ByteBuffer buffer) {
+        long[] receivedMsgs = new long[Size / Long.BYTES];
+
+        for (int j = 0; j < receivedMsgs.length; j++) {
+            receivedMsgs[j] = buffer.getLong();
+        }
+
+        return MessageHandler.xorMessageList(receivedMsgs);
+    }
 }

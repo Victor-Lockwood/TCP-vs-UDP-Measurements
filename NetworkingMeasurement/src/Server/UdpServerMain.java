@@ -11,15 +11,32 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class UdpServerMain {
-    static final int port = 26901;
+    public static final int port = 26901;
 
-    static boolean IsRtt = true;
+    public static boolean IsRtt = true;
+
+    public static boolean IsDone = false;
+
+    public static int Size;
+
+    public static int NumberOfMessages;
 
     /**
      * Server for UDP Echo.
      * @param args IsRtt - (optional) Whether to run in RTT mode.  Default is true.  Use false to run in throughput mode.
      */
     public static void main(String[] args) {
+        // false 1024
+        // false 64
+        // false 256
+        if(args.length > 0) {
+            IsRtt = Boolean.parseBoolean(args[0]);
+        } if(args.length > 1) {
+            Size = Integer.parseInt(args[1]);
+        } if(args.length > 2) {
+            NumberOfMessages = Integer.parseInt(args[2]);
+        }
+
         //Referred to here: https://www.tutorialspoint.com/java_nio/java_nio_datagram_channel.htm
         try {
             DatagramChannel server = DatagramChannel.open();
@@ -27,7 +44,7 @@ public class UdpServerMain {
             server.bind(iAdd);
             System.out.println("Server Started: " + iAdd);
 
-            for(;;) {
+            while(!IsDone) {
                 ByteBuffer buffer = ByteBuffer.allocate(1024);
 
                 //receive buffer from client.
@@ -36,30 +53,26 @@ public class UdpServerMain {
                 //change mode of buffer
                 buffer.flip();
 
-                long[] receivedMsgs = new long[128];
+                long[] msgs = MessageHandler.getAndDecodeLongsFromBuffer(Size, buffer);
 
-                for (int i = 0; i < receivedMsgs.length; i++) {
-                    receivedMsgs[i] = buffer.getLong();
-                }
-
-                long[] msgs = MessageHandler.xorMessageList(receivedMsgs);
                 boolean allIsWell = MessageHandler.validate(msgs);
-                if(allIsWell) {
-                    System.out.println("All is well.");
-                } else {
-                    System.out.println("Error in transmission.");
+
+                if(msgs.length > 1 && msgs[0] == -1) {
+                    IsDone = true;
+                } else if(IsRtt) {
+                    buffer.flip();
+                    buffer = ByteBuffer.allocate(Size);
+                    byte[] bytes = MessageHandler.packageLongsForTransmission(msgs, Size);
+
+                    buffer.put(bytes);
+                    buffer.flip();
+
+                    server.send(buffer, remoteAdd);
                 }
 
-                buffer.flip();
-                buffer = ByteBuffer.allocate(1024);
-
-                long[] encodedMessages = MessageHandler.xorMessageList(msgs);
-                for(long msg: encodedMessages) buffer.putLong(msg);
-                buffer.flip();
-
-                server.send(buffer, remoteAdd);
             }
-            //server.close();
+
+            server.close();
         } catch (IOException e) {
             System.err.println("Couldn't get I/O for connection.");
             e.printStackTrace();

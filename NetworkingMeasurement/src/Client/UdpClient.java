@@ -34,6 +34,9 @@ public class UdpClient {
      */
     public static int NumberOfMessages = 1;
 
+    public static String Host = "127.0.0.1";
+
+    public static int Port = 26901;
     /**
      * ARGUMENTS
      * -    Iterations (int) -  Number of times to run
@@ -44,19 +47,23 @@ public class UdpClient {
      */
     public static void main(String[] args) throws IOException {
 
-        //TEST RUN FOR RTT: 30 1024
-        //TEST RUN FOR THROUGHPUT: 30 1024 false 1024
+        //TEST RUN FOR RTT: 127.0.0.1 30 1024
+        //TEST RUN FOR THROUGHPUT: 127.0.0.1 30 1024 false 1024
 
         if(args.length > 0) {
-            Iterations = Integer.parseInt(args[0]);
+            Host = args[0];
+
             if(args.length > 1) {
-                Size = Integer.parseInt(args[1]);
+                Iterations = Integer.parseInt(args[1]);
             }
             if(args.length > 2) {
-                IsRtt = Boolean.parseBoolean(args[2]);
+                Size = Integer.parseInt(args[2]);
             }
             if(args.length > 3) {
-                NumberOfMessages = Integer.parseInt(args[3]);
+                IsRtt = Boolean.parseBoolean(args[3]);
+            }
+            if(args.length > 4) {
+                NumberOfMessages = Integer.parseInt(args[4]);
             }
         }
 
@@ -74,46 +81,41 @@ public class UdpClient {
     public static void MeasureRtt() {
         try {
             //Get our CSV with results ready
-            File f = new File("testResults-UDP-" + Size + "-RTT-" + java.time.LocalDateTime.now() + ".csv");
+            String timestamp = String.valueOf(java.time.LocalDateTime.now()).replaceAll(":","");
+            File f = new File("testResults-UDP-" + Size + "-RTT-" + timestamp + ".csv");
             BufferedWriter writer = new BufferedWriter(new FileWriter(f));
 
             writer.write("iteration,elapsed,allIsWell\n");
 
-            String host = "localhost";
-            int port = 26901;
 
-            DatagramChannel client = null;
-            client = DatagramChannel.open();
+
+            DatagramChannel client = DatagramChannel.open();
+            InetSocketAddress serverAddress = new InetSocketAddress(Host, Port);
 
             client.bind(null);
 
             for(int i=0; i<Iterations; i++) {
 
                 long[] baseMessages = MessageHandler.generateLongs(NumberOfLongs);
-                long[] msgs = MessageHandler.xorMessageList(baseMessages);
 
-                ByteBuffer buffer = ByteBuffer.allocate(Long.BYTES * NumberOfLongs);
-                for(long msg: msgs) buffer.putLong(msg);
-                InetSocketAddress serverAddress = new InetSocketAddress("localhost", port);
+                byte[] bytes = MessageHandler.packageLongsForTransmission(baseMessages, Size);
+
+                ByteBuffer buffer = ByteBuffer.allocate(Size);
+                buffer.put(bytes);
                 buffer.flip();
 
                 //Start timer
                 long startTime = System.nanoTime();
+                client.socket().setSoTimeout(300000); //5 minutes
                 client.send(buffer, serverAddress);
 
-                buffer = ByteBuffer.allocate(Long.BYTES * NumberOfLongs);
+                buffer = ByteBuffer.allocate(Size);
                 client.receive(buffer);
 
                 buffer.flip();
 
-                long[] receivedMsgs = new long[NumberOfLongs];
-
-                for (int j = 0; j < receivedMsgs.length; j++) {
-                    receivedMsgs[j] = buffer.getLong();
-                }
-
-                long[] echoedMessages = MessageHandler.xorMessageList(receivedMsgs);
-                boolean allIsWell = MessageHandler.validate(echoedMessages);
+                //Validate what was echoed is correct.
+                boolean allIsWell = MessageHandler.validate(MessageHandler.getAndDecodeLongsFromBuffer(Size, buffer));
 
                 //Stop timer
                 long elapsed = System.nanoTime() - startTime;
@@ -121,12 +123,19 @@ public class UdpClient {
                 //Write to file
                 writer.write(i + "," + elapsed + "," + allIsWell + "\n");
 
-                if(allIsWell) {
-                    System.out.println("All is well.");
-                } else {
-                    System.out.println("Mismatch occurred.");
-                }
+                System.out.println("Finished iteration " + i + " allIsWell: " + allIsWell);
+                System.out.println("----------------");
             }
+
+            ByteBuffer byeBuffer = ByteBuffer.allocate(Size);
+            //We give the full size so that the server can handle it properly on the other end.  Only the first
+            //value will be read since it's the shutdown signal.
+            byte[] bytes = MessageHandler.packageLongsForTransmission(new long[] {-1}, Size);
+            byeBuffer.put(bytes);
+            byeBuffer.flip();
+
+            //Cave Johnson.  We're done here.
+            client.send(byeBuffer, serverAddress);
 
             writer.close();
             client.close();
