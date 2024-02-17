@@ -53,6 +53,8 @@ public class TcpClientMain {
         //TEST RUN FOR RTT: 127.0.0.1 30 1024
         //TEST RUN FOR THROUGHPUT: 127.0.0.1 30 1024 false 1024
 
+        // 127.0.0.1 30 64 false 16384
+        // 127.0.0.1 30 256 false 4096
         if(args.length > 0) {
             host = args[0];
 
@@ -96,8 +98,8 @@ public class TcpClientMain {
 
         try {
             Socket socket = new Socket(host, port);
-            ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
-            ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
+            DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+            DataInputStream in = new DataInputStream(socket.getInputStream());
 
             for(int i = 0; i < Iterations; i++) {
                 System.out.println("Key: " + MessageHandler.getKey());
@@ -112,22 +114,21 @@ public class TcpClientMain {
                 for(int j = 0; j < NumberOfMessages; j++) {
 
 
-                    //Encode them
-                    long[] encodedLongsToSend = MessageHandler.xorMessageList(longsToSend);
+                    //Encode them and package for transmission
+                    byte[] bytes = MessageHandler.packageLongsForTransmission(longsToSend, Size);
 
                     //Send them out
-                    out.writeObject(encodedLongsToSend);
+                    out.write(bytes);
                     out.flush();
-                    //Get echoed response
-                    long ack = (long) in.readObject();
+                    //Get echoed response - should only be one long
+                    long[] ack = MessageHandler.getLongsFromInputStream(Long.BYTES, in);
 
                     //Decode response
-                    //Don;t need to do this
-                    long decodedAck = MessageHandler.xorMessage(ack);
+                    long[] decodedAck = MessageHandler.xorMessageList(ack);
 
 
                     //Validate
-                    allIsWell = decodedAck == 200;
+                    allIsWell = decodedAck[0] == 200;
 
                     //System.out.println("Message " + j + " of " + NumberOfMessages + " sent.");
 
@@ -146,9 +147,12 @@ public class TcpClientMain {
                 System.out.println("----------------");
             }
 
-            out.flush();
+            //We give the full size so that the server can handle it properly on the other end.  Only the first
+            //value will be read since it's the shutdown signal.
+            byte[] bytes = MessageHandler.packageLongsForTransmission(new long[] {-1}, Size);
 
-            out.writeObject(MessageHandler.xorMessageList(new long[] {-1}));
+            //Cave Johnson, we're done here.
+            out.write(bytes);
             out.flush();
 
             socket.close();
@@ -159,10 +163,6 @@ public class TcpClientMain {
             System.exit(1);
         } catch (IOException e) {
             System.err.println("Couldn't get I/O for connection.");
-            e.printStackTrace();
-            System.exit(1);
-        } catch (ClassNotFoundException e) {
-            System.err.println("Class not found.");
             e.printStackTrace();
             System.exit(1);
         }

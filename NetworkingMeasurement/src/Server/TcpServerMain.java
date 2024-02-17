@@ -27,6 +27,10 @@ public class TcpServerMain {
     public static void main(String[] args) {
         //RUN RTT - true 1024
         //RUN THROUGHPUT - use false
+
+        // false 1024
+        // false 64
+        // false 256
         if(args.length > 0) {
             IsRtt = Boolean.parseBoolean(args[0]);
         } if(args.length > 1) {
@@ -79,20 +83,20 @@ public class TcpServerMain {
                         out.write(response);
                     } else {
                         //Send acknowledgement back
-                        long ok = 200;
+                        long[] ok = new long[] {200};
+                        if(!allIsWell) ok = new long[] {-1};
 
-                        //out.writeObject(MessageHandler.xorMessage(ok));
+                        byte[] bytes = MessageHandler.packageLongsForTransmission(ok, Long.BYTES);
+
+                        out.write(bytes);
                     }
 
                     out.flush();
 
-                    //System.out.println("-------------------");
-                } //while(!IsRtt);
-
-                if(IsDone) {
-                    out.flush();
-                    socket.close();
                 }
+
+                out.flush();
+                socket.close();
             }
 
         } catch (IOException e) {
