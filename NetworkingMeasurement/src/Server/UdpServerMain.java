@@ -43,9 +43,14 @@ public class UdpServerMain {
             InetSocketAddress iAdd = new InetSocketAddress("localhost", port);
             server.bind(iAdd);
             System.out.println("Server Started: " + iAdd);
+            if(IsRtt) {
+                System.out.println("Running for RTT");
+            } else {
+                System.out.println("Running for throughput");
+            }
 
             while(!IsDone) {
-                ByteBuffer buffer = ByteBuffer.allocate(1024);
+                ByteBuffer buffer = ByteBuffer.allocate(Size);
 
                 //receive buffer from client.
                 SocketAddress remoteAdd = server.receive(buffer);
@@ -57,8 +62,10 @@ public class UdpServerMain {
 
                 boolean allIsWell = MessageHandler.validate(msgs);
 
-                if(msgs.length > 1 && msgs[0] == -1) {
+                if(msgs.length > 0 && msgs[0] == -1) {
+                    System.out.println("Received stop signal");
                     IsDone = true;
+                    break;
                 } else if(IsRtt) {
                     buffer.flip();
                     buffer = ByteBuffer.allocate(Size);
@@ -68,6 +75,18 @@ public class UdpServerMain {
                     buffer.flip();
 
                     server.send(buffer, remoteAdd);
+                } else {
+                    ByteBuffer ackBuffer = ByteBuffer.allocate(Long.BYTES);
+
+                    //Acknowledgement
+                    long[] ok = new long[] {200};
+                    if(!allIsWell) ok = new long[] {-1};
+                    byte[] bytes = MessageHandler.packageLongsForTransmission(ok, Long.BYTES);
+
+                    ackBuffer.put(bytes);
+                    ackBuffer.flip();
+
+                    server.send(ackBuffer, remoteAdd);
                 }
 
             }

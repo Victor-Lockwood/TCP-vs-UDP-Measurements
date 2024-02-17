@@ -72,6 +72,87 @@ public class UdpClient {
 
         if(IsRtt) {
             MeasureRtt();
+        } else {
+            MeasureThroughput();
+        }
+    }
+
+    public static void MeasureThroughput() {
+        try {
+            //Get our CSV with results ready
+            String timestamp = String.valueOf(java.time.LocalDateTime.now()).replaceAll(":","");
+            File f = new File("testResults-UDP-" + Size + "-RTT-" + timestamp + ".csv");
+            BufferedWriter writer = new BufferedWriter(new FileWriter(f));
+
+            writer.write("iteration,elapsed,allIsWell\n");
+
+
+
+            DatagramChannel client = DatagramChannel.open();
+            InetSocketAddress serverAddress = new InetSocketAddress(Host, Port);
+
+            client.bind(null);
+
+            long[] baseMessages = MessageHandler.generateLongs(NumberOfLongs);
+
+            for(int i = 0; i < Iterations; i++) {
+                //Start timer
+                long startTime = System.nanoTime();
+                boolean allIsWell = true;
+
+                for(int j=0; j < NumberOfMessages; j++) {
+                    byte[] bytes = MessageHandler.packageLongsForTransmission(baseMessages, Size);
+
+                    ByteBuffer buffer = ByteBuffer.allocate(Size);
+                    buffer.put(bytes);
+                    buffer.flip();
+
+                    client.socket().setSoTimeout(300000); //5 minutes
+                    client.send(buffer, serverAddress);
+
+                    buffer = ByteBuffer.allocate(Size);
+                    client.receive(buffer);
+
+                    buffer.flip();
+
+                    //Validate what was echoed is correct.
+                    //Get echoed response - should only be one long
+                    long[] ack = MessageHandler.getAndDecodeLongsFromBuffer(Long.BYTES, buffer);
+
+                    //Validate
+                    allIsWell = ack[0] == 200;
+                }
+                //Stop timer
+                long elapsed = System.nanoTime() - startTime;
+                double inSeconds = (double) elapsed / (Math.pow(10,9));
+                System.out.println("Iteration " + i + " complete");
+                int numberOfBits = NumberOfMessages * Size * Byte.SIZE;
+                double bitsPerSecond = (double) numberOfBits / inSeconds;
+                System.out.println("bits per second: " + bitsPerSecond + " allIsWell: " + allIsWell);
+
+                writer.write(i + "," + bitsPerSecond + "," + allIsWell + "\n");
+
+                System.out.println("----------------");
+
+            }
+
+            ByteBuffer byeBuffer = ByteBuffer.allocate(Size);
+            //We give the full size so that the server can handle it properly on the other end.  Only the first
+            //value will be read since it's the shutdown signal.
+            byte[] bytes = MessageHandler.packageLongsForTransmission(new long[] {-1}, Size);
+            byeBuffer.put(bytes);
+            byeBuffer.flip();
+
+            //Cave Johnson.  We're done here.
+            client.send(byeBuffer, serverAddress);
+
+            writer.close();
+            client.close();
+
+        } catch (IOException e) {
+            System.err.println("Couldn't get I/O for connection.");
+            e.printStackTrace();
+            System.exit(1);
         }
     }
 
