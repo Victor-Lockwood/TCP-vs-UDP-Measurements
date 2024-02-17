@@ -108,7 +108,7 @@ public class TcpClientMain {
                 long[] longsToSend = MessageHandler.generateLongs(NumberOfLongs);
 
                 //Start timer
-                long startTime = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime());
+                long startTime = System.nanoTime();
 
                 boolean allIsWell = true;
                 for(int j = 0; j < NumberOfMessages; j++) {
@@ -136,10 +136,11 @@ public class TcpClientMain {
                     out.flush();
                 }
                 //Stop timer
-                long elapsed = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime()) - startTime;
+                long elapsed = System.nanoTime() - startTime;
+                double inSeconds = (double) elapsed / (Math.pow(10,9));
                 System.out.println("Iteration " + i + " complete");
-                long numberOfBits = (long) (8 * Math.pow(10,6));
-                double bitsPerSecond = (double) numberOfBits / elapsed;
+                int numberOfBits = NumberOfMessages * Size * Byte.SIZE;
+                double bitsPerSecond = (double) numberOfBits / inSeconds;
                 System.out.println("bits per second: " + bitsPerSecond + " allIsWell: " + allIsWell);
 
                 writer.write(i + "," + bitsPerSecond + "," + allIsWell + "\n");
