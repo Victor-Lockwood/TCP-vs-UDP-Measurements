@@ -79,16 +79,8 @@ public class UdpClient {
 
     public static void MeasureThroughput() {
         try {
-            //Get our CSV with results ready
-            String timestamp = String.valueOf(java.time.LocalDateTime.now()).replaceAll(":","");
-            File f = new File("testResults-UDP-" + Size + "-RTT-" + timestamp + ".csv");
-            BufferedWriter writer = new BufferedWriter(new FileWriter(f));
-
-            writer.write("iteration,elapsed,allIsWell\n");
-
-
-
             DatagramChannel client = DatagramChannel.open();
+            client.socket().setSoTimeout(2); //5 minutes
             InetSocketAddress serverAddress = new InetSocketAddress(Host, Port);
 
             client.bind(null);
@@ -101,13 +93,13 @@ public class UdpClient {
                 boolean allIsWell = true;
 
                 for(int j=0; j < NumberOfMessages; j++) {
+                    System.out.println("Message " + j + " of " + NumberOfMessages);
                     byte[] bytes = MessageHandler.packageLongsForTransmission(baseMessages, Size);
 
                     ByteBuffer buffer = ByteBuffer.allocate(Size);
                     buffer.put(bytes);
                     buffer.flip();
 
-                    client.socket().setSoTimeout(300000); //5 minutes
                     client.send(buffer, serverAddress);
 
                     buffer = ByteBuffer.allocate(Size);
@@ -130,8 +122,16 @@ public class UdpClient {
                 double bitsPerSecond = (double) numberOfBits / inSeconds;
                 System.out.println("bits per second: " + bitsPerSecond + " allIsWell: " + allIsWell);
 
-                writer.write(i + "," + bitsPerSecond + "," + allIsWell + "\n");
+                //Get our CSV with results ready
+                File f = new File("testResults-UDP-" + Size + "-" + NumberOfMessages + "-Throughput" + ".csv");
+                boolean exists = f.exists();
+                BufferedWriter writer = new BufferedWriter(new FileWriter(f, true));
 
+                if(!exists) {
+                    writer.write("iteration,elapsed,allIsWell\n");
+                }
+                writer.write(i + "," + bitsPerSecond + "," + allIsWell + "\n");
+                writer.close();
                 System.out.println("----------------");
 
             }
@@ -146,7 +146,6 @@ public class UdpClient {
             //Cave Johnson.  We're done here.
             client.send(byeBuffer, serverAddress);
 
-            writer.close();
             client.close();
 
         } catch (IOException e) {
