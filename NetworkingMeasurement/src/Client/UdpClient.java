@@ -92,8 +92,10 @@ public class UdpClient {
                 long startTime = System.nanoTime();
                 boolean allIsWell = true;
 
+                int sleepCounter = 0;
+                int delay = 2;
                 for(int j=0; j < NumberOfMessages; j++) {
-                    System.out.println("Message " + j + " of " + NumberOfMessages);
+                    //System.out.println("Message " + j + " of " + NumberOfMessages);
                     byte[] bytes = MessageHandler.packageLongsForTransmission(baseMessages, Size);
 
                     ByteBuffer buffer = ByteBuffer.allocate(Size);
@@ -113,10 +115,13 @@ public class UdpClient {
 
                     //Validate
                     allIsWell = ack[0] == 200;
+                    sleepCounter++;
+                    Thread.sleep(delay);
                 }
                 //Stop timer
                 long elapsed = System.nanoTime() - startTime;
-                double inSeconds = (double) elapsed / (Math.pow(10,9));
+                double sleepTime = sleepCounter * delay * (Math.pow(10, 6));
+                double inSeconds = (elapsed - sleepTime) / (Math.pow(10,9));
                 System.out.println("Iteration " + i + " complete");
                 int numberOfBits = NumberOfMessages * Size * Byte.SIZE;
                 double bitsPerSecond = (double) numberOfBits / inSeconds;
@@ -152,6 +157,8 @@ public class UdpClient {
             System.err.println("Couldn't get I/O for connection.");
             e.printStackTrace();
             System.exit(1);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
         }
     }
 
