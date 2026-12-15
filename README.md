@@ -7,3 +7,13 @@ elapsed time.
 
 ## Rho and Gee
 ![](Rho%20Server%20Gee%20Client%20RTT%20%28ms%29.png)
+
+![](Rho%20Server%20Gee%20Client%20Throughput%20%28Mbps%29.png)
+
+## Pi and Gee
+![](Pi%20Server%20Gee%20Client%20RTT%20%28ms%29.png)
+
+![](Pi%20Server%20Gee%20Client%20Throughput%20%28Mbps%29.png)
+
+## David and I's Computers
+<img src="David's Computer Server Victor's Computer Client RTT (ms).png" />
