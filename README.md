@@ -6,14 +6,13 @@ ethernet. UDP measurements for throughput were done with a 2ms sleep in between 
 elapsed time.
 
 ## Rho and Gee
-![](Rho%20Server%20Gee%20Client%20RTT%20%28ms%29.png)
-
-![](Rho%20Server%20Gee%20Client%20Throughput%20%28Mbps%29.png)
+<img src="Rho Server Gee Client RTT (ms).png" />
+<img src="Rho Server Gee Client Throughput (Mbps).png" />
 
 ## Pi and Gee
-![](Pi%20Server%20Gee%20Client%20RTT%20%28ms%29.png)
-
-![](Pi%20Server%20Gee%20Client%20Throughput%20%28Mbps%29.png)
+<img src="Pi Server Gee Client RTT (ms).png" />
+<img src="Pi Server Gee Client Throughput (Mbps).png" />
 
 ## David and I's Computers
 <img src="David's Computer Server Victor's Computer Client RTT (ms).png" />
+<img src="David's Computer Server Victor's Computer Client Throughput (Mbps).png" />
